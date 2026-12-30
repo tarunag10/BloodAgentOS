@@ -1,0 +1,10 @@
+namespace agent_desktop
+
+pub fn transition_allowed(current: u64, target: u64, approvals: u64, required: u64) -> bool {
+    if !bloodworks.fits(0, required, approvals) { return false }
+    if current == 0 { return target == 1 }
+    if current == 1 { return target == 2 || target == 3 }
+    if current == 2 { return target == 1 || target == 3 }
+    false
+}
+
