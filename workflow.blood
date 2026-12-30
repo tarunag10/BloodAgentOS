@@ -1,6 +1,6 @@
 namespace blood_agent_os
 
-@derive(std.Json)
+@derive(Copy, std.Json)
 pub struct Job {
     pub id: u64
     pub state: u64
