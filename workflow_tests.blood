@@ -1,0 +1,22 @@
+namespace blood_agent_os
+
+test "JSON workflow case 1" {
+    let encoded = process_json("{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":1,\"minimum\":1},{\"id\":3,\"state\":0,\"priority\":4,\"approvals\":1,\"minimum\":1},{\"id\":4,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":1}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+}
+
+test "JSON workflow case 2" {
+    let encoded = process_json("{\"capacity\":0,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "capacity exceeded"
+}
+
+test "JSON workflow case 3" {
+    let encoded = process_json("{\"capacity\":1,\"jobs\":[{\"id\":1,\"state\":4,\"priority\":0,\"approvals\":0,\"minimum\":0}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "invalid job"
+}
