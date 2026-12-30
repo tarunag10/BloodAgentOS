@@ -1,0 +1,57 @@
+namespace agent_desktop
+
+@derive(Copy, std.Json)
+pub struct Job {
+    pub id: u64
+    pub state: u64
+    pub priority: u64
+    pub approvals: u64
+    pub minimum: u64
+}
+@derive(std.Json)
+pub struct Request {
+    pub jobs: Vec<Job>
+    pub capacity: u64
+}
+@derive(std.Json)
+pub struct Response {
+    pub ok: bool
+    pub error: str
+    pub dispatch: Vec<u64>
+    pub blocked: Vec<u64>
+}
+
+priv fn bad(message: str) -> Response { Response { ok: false, error: message.clone(), dispatch: [], blocked: [] } }
+pub fn plan(req: Request) -> Response {
+    if req.jobs.len() > 1024 || req.capacity > 1024 { return bad("queue limit") }
+    let seen: Vec<u64> = []
+    let blocked: Vec<u64> = []
+    let dispatch: Vec<u64> = []
+    let running: u64 = 0
+    for i in 0..req.jobs.len() {
+        let id = req.jobs[i].id
+        if id == 0 || seen.contains(id) || req.jobs[i].state > 3 { return bad("invalid job") }
+        seen.push(id)
+        if req.jobs[i].state == 1 { running += 1 }
+        if req.jobs[i].state == 0 && !transition_allowed(0, 1, req.jobs[i].approvals, req.jobs[i].minimum) { blocked.push(id) }
+    }
+    if running > req.capacity { return bad("capacity exceeded") }
+    while bloodworks.fits(running, dispatch.len() + 1, req.capacity) {
+        let best: u64 = req.jobs.len()
+        for i in 0..req.jobs.len() {
+            let id = req.jobs[i].id
+            if req.jobs[i].state == 0 && !blocked.contains(id) && !dispatch.contains(id) {
+                if best == req.jobs.len() || req.jobs[i].priority > req.jobs[best].priority { best = i }
+            }
+        }
+        if best == req.jobs.len() { break }
+        dispatch.push(req.jobs[best].id)
+    }
+    Response { ok: true, error: "", dispatch: move dispatch, blocked: move blocked }
+}
+
+pub fn process_json(text: str) -> str fails { std.json.Bad } {
+    let req = std.json.decode<Request>(text)?
+    std.json.encode(plan(req))
+}
+
