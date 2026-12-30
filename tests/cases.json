@@ -1,0 +1,87 @@
+[
+  {
+    "input": {
+      "capacity": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 1,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 2,
+          "state": 0,
+          "priority": 1,
+          "approvals": 1,
+          "minimum": 1
+        },
+        {
+          "id": 3,
+          "state": 0,
+          "priority": 4,
+          "approvals": 1,
+          "minimum": 1
+        },
+        {
+          "id": 4,
+          "state": 0,
+          "priority": 9,
+          "approvals": 0,
+          "minimum": 1
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        3
+      ],
+      "blocked": [
+        4
+      ]
+    }
+  },
+  {
+    "input": {
+      "capacity": 0,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 1,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "capacity exceeded",
+      "dispatch": [],
+      "blocked": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 4,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": []
+    }
+  }
+]
