@@ -1,0 +1,17 @@
+namespace blood_agent_os
+
+pub fn transition_allowed(current: u64, target: u64, approvals: u64, required: u64) -> bool {
+    if !bloodworks.fits(0, required, approvals) { return false }
+    if current == 0 { return target == 1 }
+    if current == 1 { return target == 2 || target == 3 }
+    if current == 2 { return target == 1 || target == 3 }
+    false
+}
+
+pub fn bench_kernel(mut b: std.perf.Bencher) -> u64 {
+    let count: u64 = 0
+    while b.step() {
+        if transition_allowed(count.black_box() % 2, 1, 2, 2) { count = count.wrapping_add(1) }
+    }
+    count
+}
