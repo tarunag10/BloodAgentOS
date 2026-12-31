@@ -1,5 +1,10 @@
 namespace blood_agent_os
 
+pub const MAX_JOBS: u64 = 4096
+pub const MAX_CAPACITY: u64 = 4096
+pub const MAX_APPROVALS: u64 = 1000000
+pub const MAX_PRIORITY: u64 = 1000000
+
 @derive(Copy, std.Json)
 pub struct Job {
     pub id: u64
@@ -19,21 +24,56 @@ pub struct Response {
     pub error: str
     pub dispatch: Vec<u64>
     pub blocked: Vec<u64>
+    pub queued: u64
+    pub running: u64
+    pub paused: u64
+    pub terminal: u64
+    pub dispatched: u64
+    pub blocked_count: u64
+    pub total_approvals_shortfall: u64
+    pub capacity_used_pct: u64
+    pub admitted_ids: Vec<u64>
 }
 
-priv fn bad(message: str) -> Response { Response { ok: false, error: message.clone(), dispatch: [], blocked: [] } }
+pub fn state_of(state: u64) -> str {
+    if state == 0 { return "queued" }
+    if state == 1 { return "running" }
+    if state == 2 { return "paused" }
+    if state == 3 { return "terminal" }
+    "invalid"
+}
+
+pub fn is_terminal(state: u64) -> bool {
+    state == 3
+}
+
+priv fn bad(message: str) -> Response {
+    Response { ok: false, error: message.clone(), dispatch: [], blocked: [], queued: 0, running: 0, paused: 0, terminal: 0, dispatched: 0, blocked_count: 0, total_approvals_shortfall: 0, capacity_used_pct: 0, admitted_ids: [] }
+}
+
 pub fn plan(req: Request) -> Response {
-    if req.jobs.len() > 1024 || req.capacity > 1024 { return bad("queue limit") }
+    if req.jobs.len() > MAX_JOBS || req.capacity > MAX_CAPACITY { return bad("queue limit") }
     let seen: Vec<u64> = []
     let blocked: Vec<u64> = []
     let dispatch: Vec<u64> = []
+    let queued: u64 = 0
     let running: u64 = 0
+    let paused: u64 = 0
+    let terminal: u64 = 0
+    let shortfall: u64 = 0
     for i in 0..req.jobs.len() {
-        let id = req.jobs[i].id
-        if id == 0 || seen.contains(id) || req.jobs[i].state > 3 { return bad("invalid job") }
+        let job = req.jobs[i]
+        let id = job.id
+        if id == 0 || seen.contains(id) || job.state > 3 { return bad("invalid job") }
+        if job.approvals > MAX_APPROVALS || job.minimum > MAX_APPROVALS || job.priority > MAX_PRIORITY { return bad("invalid job") }
         seen.push(id)
-        if req.jobs[i].state == 1 { running += 1 }
-        if req.jobs[i].state == 0 && !transition_allowed(0, 1, req.jobs[i].approvals, req.jobs[i].minimum) { blocked.push(id) }
+        let kind = state_of(job.state)
+        if kind == "queued" { queued += 1 }
+        if kind == "running" { running += 1 }
+        if kind == "paused" { paused += 1 }
+        if is_terminal(job.state) { terminal += 1 }
+        if job.approvals < job.minimum { shortfall += job.minimum - job.approvals }
+        if job.state == 0 && !transition_allowed(0, 1, job.approvals, job.minimum) { blocked.push(id) }
     }
     if running > req.capacity { return bad("capacity exceeded") }
     while bloodworks.fits(running, dispatch.len() + 1, req.capacity) {
@@ -47,7 +87,13 @@ pub fn plan(req: Request) -> Response {
         if best == req.jobs.len() { break }
         dispatch.push(req.jobs[best].id)
     }
-    Response { ok: true, error: "", dispatch: move dispatch, blocked: move blocked }
+    let dcount = dispatch.len()
+    let bcount = blocked.len()
+    let used = running + dcount
+    let pct: u64 = 0
+    if req.capacity > 0 { pct = used * 100 / req.capacity }
+    let admitted = dispatch.clone()
+    Response { ok: true, error: "", dispatch: move dispatch, blocked: move blocked, queued: queued, running: running, paused: paused, terminal: terminal, dispatched: dcount, blocked_count: bcount, total_approvals_shortfall: shortfall, capacity_used_pct: pct, admitted_ids: move admitted }
 }
 
 pub fn process_json(text: str) -> str fails { std.json.Bad } {
@@ -60,6 +106,16 @@ pub fn bench_workflow(mut b: std.perf.Bencher) -> u64 {
     while b.step() {
         let result = process_json("{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":1,\"minimum\":1},{\"id\":3,\"state\":0,\"priority\":4,\"approvals\":1,\"minimum\":1},{\"id\":4,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":1}]}") ?? ""
         count = count.wrapping_add(result.len().black_box())
+    }
+    count
+}
+
+pub fn bench_plan(mut b: std.perf.Bencher) -> u64 {
+    let count: u64 = 0
+    while b.step() {
+        let req = Request { jobs: [Job { id: 1, state: 1, priority: 0, approvals: 0, minimum: 0 }, Job { id: 2, state: 0, priority: 1, approvals: 1, minimum: 1 }, Job { id: 3, state: 0, priority: 4, approvals: 1, minimum: 1 }, Job { id: 4, state: 0, priority: 9, approvals: 0, minimum: 1 }], capacity: 2 }
+        let resp = plan(req)
+        count = count.wrapping_add(resp.dispatched.black_box())
     }
     count
 }

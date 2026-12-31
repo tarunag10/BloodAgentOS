@@ -1,25 +1,67 @@
 namespace agent_desktop
 
+test "desktop initial state is ready" {
+    let s = State {}
+    assert s.status == "Ready"
+    assert s.input.starts_with("{")
+    assert s.summary.contains("queued: 0")
+}
+
+test "desktop Edit message updates input" {
+    let s = State {}
+    let cmds = ui.Cmds.new<Msg>()
+    let _ = on(mut s, .Edit("{\"capacity\":1,\"jobs\":[]}"), move cmds)
+    assert s.input == "{\"capacity\":1,\"jobs\":[]}"
+    assert s.status == "Ready"
+}
+
 test "desktop executes BloodAgentOS workflow" {
     let s = State {}
-    let w = ui.Scene.open<Msg>(64, 720.0, 340.0)
+    let w = ui.Scene.open<Msg>(64, 720.0, 460.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let button = ui.key("root").child("actions").child("analyze")
     w.input_with(mut s, .Activate { id: button }, draw, on)
-    assert s.result == "Ready to dispatch: 1 | Approval blocked: 1"
+    assert s.status == "Ready"
+    assert s.summary == "queued: 3 | running: 1 | paused: 0 | terminal: 0 | dispatched: 1 | blocked: 1 | shortfall: 1 | capacity: 100%"
+}
+
+test "desktop loads sample" {
+    let s = State {}
+    s.input = ""
+    let w = ui.Scene.open<Msg>(64, 720.0, 460.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let button = ui.key("root").child("actions").child("sample")
+    w.input_with(mut s, .Activate { id: button }, draw, on)
+    assert s.status == "Sample loaded"
+    assert s.input.contains("\"capacity\":2")
 }
 
 test "desktop rejects malformed input" {
-    assert analyze("{") == "Invalid JSON"
+    assert analyze("{").status == "Invalid JSON"
+    assert analyze("not json").status == "Invalid JSON"
+}
+
+test "desktop reports capacity exceeded" {
+    let a = analyze("{\"capacity\":0,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0}]}")
+    assert a.status == "capacity exceeded"
+    assert a.summary.contains("queued: 0")
+}
+
+test "desktop reports invalid job status" {
+    let a = analyze("{\"capacity\":1,\"jobs\":[{\"id\":1,\"state\":4,\"priority\":0,\"approvals\":0,\"minimum\":0}]}")
+    assert a.status == "invalid job"
 }
 
 test "clear resets desktop state" {
     let s = State {}
-    let w = ui.Scene.open<Msg>(64, 720.0, 340.0)
+    let w = ui.Scene.open<Msg>(64, 720.0, 460.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
-    w.input_with(mut s, .Activate { id: ui.key("root").child("actions").child("clear") }, draw, on)
+    let button = ui.key("root").child("actions").child("clear")
+    w.input_with(mut s, .Activate { id: button }, draw, on)
     assert s.input == ""
-    assert s.result == "Ready"
+    assert s.status == "Ready"
+    assert s.summary.contains("queued: 0")
 }

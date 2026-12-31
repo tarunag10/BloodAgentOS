@@ -1,10 +1,20 @@
 namespace blood_agent_os
 
+priv fn sample_request() -> Request {
+    Request { jobs: [Job { id: 1, state: 1, priority: 0, approvals: 0, minimum: 0 }, Job { id: 2, state: 0, priority: 1, approvals: 1, minimum: 1 }, Job { id: 3, state: 0, priority: 4, approvals: 1, minimum: 1 }, Job { id: 4, state: 0, priority: 9, approvals: 0, minimum: 1 }], capacity: 2 }
+}
+
+priv fn job(id: u64, state: u64, priority: u64, approvals: u64, minimum: u64) -> Job {
+    Job { id: id, state: state, priority: priority, approvals: approvals, minimum: minimum }
+}
+
 test "JSON workflow case 1" {
     let encoded = process_json("{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":1,\"minimum\":1},{\"id\":3,\"state\":0,\"priority\":4,\"approvals\":1,\"minimum\":1},{\"id\":4,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":1}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == true
     assert result.error == ""
+    assert result.dispatch == [3]
+    assert result.blocked == [4]
 }
 
 test "JSON workflow case 2" {
@@ -19,4 +29,143 @@ test "JSON workflow case 3" {
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == false
     assert result.error == "invalid job"
+}
+
+test "state_of classifies every state" {
+    assert state_of(0) == "queued"
+    assert state_of(1) == "running"
+    assert state_of(2) == "paused"
+    assert state_of(3) == "terminal"
+    assert state_of(4) == "invalid"
+    assert is_terminal(3)
+    assert !is_terminal(0)
+}
+
+test "terminal jobs cannot restart" {
+    assert !transition_allowed(3, 1, 100, 0)
+    assert !transition_allowed(3, 0, 100, 0)
+    let resp = plan(Request { jobs: [job(7, 3, 50, 5, 0), job(8, 0, 1, 1, 1)], capacity: 1 })
+    assert resp.ok
+    assert resp.dispatch == [8]
+    assert resp.terminal == 1
+    assert resp.queued == 1
+}
+
+test "approvals shortfall blocks queued job" {
+    let resp = plan(Request { jobs: [job(1, 0, 5, 1, 3), job(2, 0, 1, 2, 2)], capacity: 2 })
+    assert resp.ok
+    assert resp.blocked == [1]
+    assert resp.blocked_count == 1
+    assert resp.dispatch == [2]
+    assert resp.total_approvals_shortfall == 2
+}
+
+test "capacity zero accepts empty queue" {
+    let resp = plan(Request { jobs: [], capacity: 0 })
+    assert resp.ok
+    assert resp.dispatch == []
+    assert resp.queued == 0
+    assert resp.capacity_used_pct == 0
+}
+
+test "capacity full blocks further dispatch" {
+    let resp = plan(Request { jobs: [job(1, 1, 0, 0, 0), job(2, 0, 9, 1, 1), job(3, 0, 8, 1, 1)], capacity: 1 })
+    assert resp.ok
+    assert resp.dispatch == []
+    assert resp.dispatched == 0
+    assert resp.running == 1
+    assert resp.queued == 2
+    assert resp.capacity_used_pct == 100
+}
+
+test "4096 jobs accepted" {
+    let jobs: Vec<Job> = []
+    for i in 1..=4096 {
+        jobs.push(job(i, 0, 0, 0, 0))
+    }
+    let resp = plan(Request { jobs: move jobs, capacity: 0 })
+    assert resp.ok
+    assert resp.queued == 4096
+    assert resp.dispatched == 0
+}
+
+test "4097 jobs rejected" {
+    let jobs: Vec<Job> = []
+    for i in 1..=4097 {
+        jobs.push(job(i, 0, 0, 0, 0))
+    }
+    let resp = plan(Request { jobs: move jobs, capacity: 0 })
+    assert !resp.ok
+    assert resp.error == "queue limit"
+}
+
+test "duplicate id rejected" {
+    let resp = plan(Request { jobs: [job(1, 0, 0, 0, 0), job(1, 1, 0, 0, 0)], capacity: 2 })
+    assert !resp.ok
+    assert resp.error == "invalid job"
+}
+
+test "blank id rejected" {
+    let resp = plan(Request { jobs: [job(0, 0, 0, 0, 0)], capacity: 2 })
+    assert !resp.ok
+    assert resp.error == "invalid job"
+}
+
+test "invalid state and bounds rejected" {
+    let s4 = plan(Request { jobs: [job(1, 4, 0, 0, 0)], capacity: 1 })
+    assert !s4.ok
+    assert s4.error == "invalid job"
+    let ap = plan(Request { jobs: [job(1, 0, 0, 1000001, 0)], capacity: 1 })
+    assert !ap.ok
+    assert ap.error == "invalid job"
+    let pr = plan(Request { jobs: [job(1, 0, 1000001, 0, 0)], capacity: 1 })
+    assert !pr.ok
+    assert pr.error == "invalid job"
+    let cap = plan(Request { jobs: [], capacity: 4097 })
+    assert !cap.ok
+    assert cap.error == "queue limit"
+}
+
+test "priority descending then input order and determinism" {
+    let r1 = plan(Request { jobs: [job(1, 0, 5, 0, 0), job(2, 0, 9, 0, 0), job(3, 0, 9, 0, 0), job(4, 0, 1, 0, 0)], capacity: 3 })
+    let r2 = plan(Request { jobs: [job(1, 0, 5, 0, 0), job(2, 0, 9, 0, 0), job(3, 0, 9, 0, 0), job(4, 0, 1, 0, 0)], capacity: 3 })
+    assert r1.ok
+    assert r1.dispatch == [2, 3, 1]
+    assert r1.admitted_ids == [2, 3, 1]
+    assert r2.dispatch == r1.dispatch
+    assert r2.blocked == r1.blocked
+}
+
+test "derived counts and capacity percent math" {
+    let resp = plan(sample_request())
+    assert resp.ok
+    assert resp.queued == 3
+    assert resp.running == 1
+    assert resp.paused == 0
+    assert resp.terminal == 0
+    assert resp.dispatched == 1
+    assert resp.blocked_count == 1
+    assert resp.total_approvals_shortfall == 1
+    assert resp.capacity_used_pct == 100
+    assert resp.admitted_ids == [3]
+}
+
+test "paused and terminal jobs are skipped" {
+    let resp = plan(Request { jobs: [job(1, 2, 100, 0, 0), job(2, 3, 200, 0, 0), job(3, 0, 1, 0, 0)], capacity: 4 })
+    assert resp.ok
+    assert resp.paused == 1
+    assert resp.terminal == 1
+    assert resp.queued == 1
+    assert resp.running == 0
+    assert resp.dispatch == [3]
+    assert resp.capacity_used_pct == 25
+}
+
+test "empty list yields empty plan" {
+    let resp = plan(Request { jobs: [], capacity: 4 })
+    assert resp.ok
+    assert resp.dispatch == []
+    assert resp.blocked == []
+    assert resp.admitted_ids == []
+    assert resp.total_approvals_shortfall == 0
 }

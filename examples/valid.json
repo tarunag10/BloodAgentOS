@@ -1,0 +1,9 @@
+{
+  "capacity": 2,
+  "jobs": [
+    {"id": 1, "state": 1, "priority": 0, "approvals": 0, "minimum": 0},
+    {"id": 2, "state": 0, "priority": 1, "approvals": 1, "minimum": 1},
+    {"id": 3, "state": 0, "priority": 4, "approvals": 1, "minimum": 1},
+    {"id": 4, "state": 0, "priority": 9, "approvals": 0, "minimum": 1}
+  ]
+}

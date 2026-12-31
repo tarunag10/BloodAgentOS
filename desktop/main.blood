@@ -1,52 +1,76 @@
 namespace agent_desktop
 
 @derive(Eq)
-enum Msg { Edit(str), Analyze, Clear }
+enum Msg { Edit(str), Analyze, LoadSample, Clear }
 
 struct State {
     input: str = "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":1,\"minimum\":1},{\"id\":3,\"state\":0,\"priority\":4,\"approvals\":1,\"minimum\":1},{\"id\":4,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":1}]}"
-    result: str = "Ready"
+    status: str = "Ready"
+    summary: str = "queued: 0 | running: 0 | paused: 0 | terminal: 0 | dispatched: 0 | blocked: 0 | shortfall: 0 | capacity: 0%"
 }
 
-fn analyze(input: str) -> str {
-    if input.len() > 1048576 { return "Input exceeds 1 MiB" }
+struct Analysis {
+    status: str
+    summary: str
+}
+
+fn sample_input() -> str {
+    "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":1,\"minimum\":1},{\"id\":3,\"state\":0,\"priority\":4,\"approvals\":1,\"minimum\":1},{\"id\":4,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":1}]}"
+}
+
+fn zero_summary() -> str {
+    "queued: 0 | running: 0 | paused: 0 | terminal: 0 | dispatched: 0 | blocked: 0 | shortfall: 0 | capacity: 0%"
+}
+
+fn analyze(input: str) -> Analysis {
+    if input.len() > 1048576 { return Analysis { status: "Input exceeds 1 MiB", summary: zero_summary() } }
     let encoded = process_json(input) ?? ""
-    let result = std.json.decode<Response>(encoded) catch { std.json.Bad { .. } => return "Invalid JSON" }
-    if !result.ok { return result.error.clone() }
-    "Ready to dispatch: ${result.dispatch.len()} | Approval blocked: ${result.blocked.len()}"
+    let result = std.json.decode<Response>(encoded) catch { std.json.Bad { .. } => return Analysis { status: "Invalid JSON", summary: zero_summary() } }
+    let summary = "queued: ${result.queued} | running: ${result.running} | paused: ${result.paused} | terminal: ${result.terminal} | dispatched: ${result.dispatched} | blocked: ${result.blocked_count} | shortfall: ${result.total_approvals_shortfall} | capacity: ${result.capacity_used_pct}%"
+    if !result.ok { return Analysis { status: result.error.clone(), summary: move summary } }
+    Analysis { status: "Ready", summary: move summary }
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
     let t = ui.Theme.dark()
     let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
     let title = v.style(ui.Style { font: ui.Font.sized(24.0, ui.FACE_SEMIBOLD) })
+    let caption = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR) })
     let result_style = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(16.0), radius: 10.0 })
     v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
         v.text("title", "BloodAgentOS", title)
-        v.label("Agent queue and approval planner")
+        v.text("description", "Agent lifecycle kernel: plan dispatch, track states, verify approvals", caption)
         v.field("input", "Job queue JSON", s.input, ui.FieldSpec { h: .Fixed(42.0) }) { move value => .Edit(move value) }
         v.row("actions", ui.Box { gap: 8.0 }) { mut v =>
-            v.button("analyze", "Plan dispatch", .Analyze)
+            v.button("analyze", "Analyze", .Analyze)
+            v.button("sample", "Load sample", .LoadSample)
             v.button("clear", "Clear", .Clear)
         }
         v.col("result", ui.Box { style: result_style, gap: 8.0 }) { mut v =>
             v.label("Summary")
-            v.label(s.result)
+            v.label(s.status)
+            v.label(s.summary)
+            v.label("queued / running / paused / terminal | dispatched / blocked | shortfall | capacity %")
         }
     }
 }
 
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
-        .Edit(value) => { s.input = value.clone(); s.result = "Ready" }
-        .Analyze => s.result = analyze(s.input)
-        .Clear => { s.input = ""; s.result = "Ready" }
+        .Edit(value) => { s.input = value.clone(); s.status = "Ready" }
+        .Analyze => {
+            let a = analyze(s.input)
+            s.status = a.status.clone()
+            s.summary = a.summary.clone()
+        }
+        .LoadSample => { s.input = sample_input(); s.status = "Sample loaded"; s.summary = zero_summary() }
+        .Clear => { s.input = ""; s.status = "Ready"; s.summary = zero_summary() }
     }
     move cmds
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.run("BloodAgentOS", 720.0, 340.0, State {}, draw, on) }
+    provide { ui.WindowHost } { ui.run("BloodAgentOS", 720.0, 460.0, State {}, draw, on) }
 }
 
 pub fn bench_desktop_action(mut b: std.perf.Bencher) -> u64 {
@@ -54,7 +78,7 @@ pub fn bench_desktop_action(mut b: std.perf.Bencher) -> u64 {
     let s = State {}
     while b.step() {
         let result = analyze(s.input)
-        count = count.wrapping_add(result.len().black_box())
+        count = count.wrapping_add(result.summary.len().black_box())
     }
     count
 }

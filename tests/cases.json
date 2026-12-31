@@ -41,6 +41,17 @@
       ],
       "blocked": [
         4
+      ],
+      "queued": 3,
+      "running": 1,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 1,
+      "blocked_count": 1,
+      "total_approvals_shortfall": 1,
+      "capacity_used_pct": 100,
+      "admitted_ids": [
+        3
       ]
     }
   },
@@ -61,7 +72,16 @@
       "ok": false,
       "error": "capacity exceeded",
       "dispatch": [],
-      "blocked": []
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
     }
   },
   {
@@ -81,7 +101,386 @@
       "ok": false,
       "error": "invalid job",
       "dispatch": [],
-      "blocked": []
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 4,
+      "jobs": []
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 3,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 5,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 2,
+          "state": 0,
+          "priority": 9,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 3,
+          "state": 0,
+          "priority": 9,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 4,
+          "state": 0,
+          "priority": 1,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        2,
+        3,
+        1
+      ],
+      "blocked": [],
+      "queued": 4,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 3,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 100,
+      "admitted_ids": [
+        2,
+        3,
+        1
+      ]
+    }
+  },
+  {
+    "input": {
+      "capacity": 4,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 2,
+          "priority": 100,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 2,
+          "state": 3,
+          "priority": 200,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 3,
+          "state": 0,
+          "priority": 1,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        3
+      ],
+      "blocked": [],
+      "queued": 1,
+      "running": 0,
+      "paused": 1,
+      "terminal": 1,
+      "dispatched": 1,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 25,
+      "admitted_ids": [
+        3
+      ]
+    }
+  },
+  {
+    "input": {
+      "capacity": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 5,
+          "approvals": 1,
+          "minimum": 3
+        },
+        {
+          "id": 2,
+          "state": 0,
+          "priority": 1,
+          "approvals": 2,
+          "minimum": 2
+        },
+        {
+          "id": 3,
+          "state": 1,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        2
+      ],
+      "blocked": [
+        1
+      ],
+      "queued": 2,
+      "running": 1,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 1,
+      "blocked_count": 1,
+      "total_approvals_shortfall": 2,
+      "capacity_used_pct": 100,
+      "admitted_ids": [
+        2
+      ]
+    }
+  },
+  {
+    "input": {
+      "capacity": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 1,
+          "state": 1,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 2,
+      "jobs": [
+        {
+          "id": 0,
+          "state": 0,
+          "priority": 0,
+          "approvals": 0,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 2,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 0,
+          "approvals": 1000001,
+          "minimum": 0
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 0,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 5,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 2,
+          "state": 0,
+          "priority": 9,
+          "approvals": 1,
+          "minimum": 2
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [],
+      "blocked": [
+        2
+      ],
+      "queued": 2,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 1,
+      "total_approvals_shortfall": 1,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "input": {
+      "capacity": 5,
+      "jobs": [
+        {
+          "id": 1,
+          "state": 0,
+          "priority": 1,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 2,
+          "state": 1,
+          "priority": 2,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 3,
+          "state": 2,
+          "priority": 3,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 4,
+          "state": 3,
+          "priority": 4,
+          "approvals": 0,
+          "minimum": 0
+        },
+        {
+          "id": 5,
+          "state": 0,
+          "priority": 9,
+          "approvals": 0,
+          "minimum": 1
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        1
+      ],
+      "blocked": [
+        5
+      ],
+      "queued": 2,
+      "running": 1,
+      "paused": 1,
+      "terminal": 1,
+      "dispatched": 1,
+      "blocked_count": 1,
+      "total_approvals_shortfall": 1,
+      "capacity_used_pct": 40,
+      "admitted_ids": [
+        1
+      ]
     }
   }
 ]

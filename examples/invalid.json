@@ -1,0 +1,6 @@
+{
+  "capacity": 1,
+  "jobs": [
+    {"id": 1, "state": 4, "priority": 0, "approvals": 0, "minimum": 0}
+  ]
+}

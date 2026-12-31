@@ -1,0 +1,291 @@
+[
+  {
+    "id": "priority-tie-input-order",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":10,\"state\":0,\"priority\":5,\"approvals\":0,\"minimum\":0},{\"id\":11,\"state\":0,\"priority\":5,\"approvals\":0,\"minimum\":0},{\"id\":12,\"state\":0,\"priority\":5,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        10,
+        11
+      ],
+      "blocked": [],
+      "queued": 3,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 2,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 100,
+      "admitted_ids": [
+        10,
+        11
+      ]
+    }
+  },
+  {
+    "id": "skip-paused-terminal",
+    "input": "{\"capacity\":3,\"jobs\":[{\"id\":1,\"state\":2,\"priority\":99,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":3,\"priority\":88,\"approvals\":0,\"minimum\":0},{\"id\":3,\"state\":0,\"priority\":1,\"approvals\":0,\"minimum\":0},{\"id\":4,\"state\":1,\"priority\":2,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        3
+      ],
+      "blocked": [],
+      "queued": 1,
+      "running": 1,
+      "paused": 1,
+      "terminal": 1,
+      "dispatched": 1,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 66,
+      "admitted_ids": [
+        3
+      ]
+    }
+  },
+  {
+    "id": "capacity-full-no-admit",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":3,\"state\":0,\"priority\":7,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 1,
+      "running": 2,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 100,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "zero-capacity-empty",
+    "input": "{\"capacity\":0,\"jobs\":[]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "shortfall-double",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":0,\"priority\":5,\"approvals\":1,\"minimum\":4},{\"id\":2,\"state\":0,\"priority\":4,\"approvals\":0,\"minimum\":3},{\"id\":3,\"state\":0,\"priority\":3,\"approvals\":2,\"minimum\":2}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        3
+      ],
+      "blocked": [
+        1,
+        2
+      ],
+      "queued": 3,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 1,
+      "blocked_count": 2,
+      "total_approvals_shortfall": 6,
+      "capacity_used_pct": 50,
+      "admitted_ids": [
+        3
+      ]
+    }
+  },
+  {
+    "id": "approvals-limit-reject",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":0,\"priority\":0,\"approvals\":1000001,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "minimum-limit-reject",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":0,\"priority\":0,\"approvals\":0,\"minimum\":1000001}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "priority-limit-reject",
+    "input": "{\"capacity\":2,\"jobs\":[{\"id\":1,\"state\":0,\"priority\":1000001,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "capacity-limit-reject",
+    "input": "{\"capacity\":4097,\"jobs\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "queue limit",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "state-five-reject",
+    "input": "{\"capacity\":1,\"jobs\":[{\"id\":1,\"state\":5,\"priority\":0,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "duplicate-id-reject",
+    "input": "{\"capacity\":4,\"jobs\":[{\"id\":2,\"state\":0,\"priority\":1,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":2,\"priority\":1,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "blank-id-reject",
+    "input": "{\"capacity\":4,\"jobs\":[{\"id\":0,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid job",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "capacity-exceeded-running",
+    "input": "{\"capacity\":1,\"jobs\":[{\"id\":1,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":1,\"priority\":0,\"approvals\":0,\"minimum\":0}]}",
+    "expected": {
+      "ok": false,
+      "error": "capacity exceeded",
+      "dispatch": [],
+      "blocked": [],
+      "queued": 0,
+      "running": 0,
+      "paused": 0,
+      "terminal": 0,
+      "dispatched": 0,
+      "blocked_count": 0,
+      "total_approvals_shortfall": 0,
+      "capacity_used_pct": 0,
+      "admitted_ids": []
+    }
+  },
+  {
+    "id": "mixed-all-states",
+    "input": "{\"capacity\":4,\"jobs\":[{\"id\":1,\"state\":0,\"priority\":1,\"approvals\":0,\"minimum\":0},{\"id\":2,\"state\":1,\"priority\":2,\"approvals\":0,\"minimum\":0},{\"id\":3,\"state\":2,\"priority\":3,\"approvals\":0,\"minimum\":0},{\"id\":4,\"state\":3,\"priority\":4,\"approvals\":0,\"minimum\":0},{\"id\":5,\"state\":0,\"priority\":9,\"approvals\":0,\"minimum\":2}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "dispatch": [
+        1
+      ],
+      "blocked": [
+        5
+      ],
+      "queued": 2,
+      "running": 1,
+      "paused": 1,
+      "terminal": 1,
+      "dispatched": 1,
+      "blocked_count": 1,
+      "total_approvals_shortfall": 2,
+      "capacity_used_pct": 50,
+      "admitted_ids": [
+        1
+      ]
+    }
+  }
+]

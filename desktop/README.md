@@ -1,6 +1,6 @@
-# BloodAgentOS native desktop prototype
+# BloodAgentOS native desktop
 
-Agent queue and approval planner. This app invokes the existing Blood kernel, with a CI-verified exact source snapshot (excluding benchmarks) rather than introducing broad capability grants. Edit the supplied request, click the action, inspect results, and clear. This is not a complete desktop product: no live GPU/session testing or installer is claimed. The application action benchmark measures only the in-memory processing and summary path, not rendering latency.
+Agent lifecycle dashboard for BloodAgentOS. The app mirrors the root Blood kernel (same validation, dispatch rule, and derived fields) using the native `ui` package.
 
 ```sh
 cd desktop
@@ -9,9 +9,13 @@ blood check
 blood lint
 blood test
 blood test --engine native
-blood build agent_desktop.main -o desktop-app
-blood bench
-./desktop-app
 ```
 
-Native UI host dependencies: https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui.
+Features:
+
+- Header and description.
+- Editable job queue JSON field.
+- **Analyze**, **Load sample**, and **Clear** actions.
+- Summary panel with status line plus queued, running, paused, terminal, dispatched, blocked, shortfall, and capacity percentage.
+
+`Msg` variants: `Edit(str)`, `Analyze`, `LoadSample`, `Clear`. Tests in `desktop_tests.blood` cover initial state, Edit, the Analyze happy path, sample loading, malformed input, validation errors, and Clear.
