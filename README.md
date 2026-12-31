@@ -117,6 +117,10 @@ blood test --engine native
 - Capacity and thresholds are compile-time constants rather than runtime configuration.
 - Legacy positional input remains for backward compatibility only.
 
+## BloodWorks
+
+Part of the [BloodWorks](https://github.com/tarunag10/BloodWorks) Blood fleet (hub README, catalog and the generated per-repo verification ledger: [docs/FLEET_VERIFICATION.md](https://github.com/tarunag10/BloodWorks/blob/main/docs/FLEET_VERIFICATION.md)).
+
 ## License
 
 MIT — Copyright (c) 2026 Tarun Agarwal.
